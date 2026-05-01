@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Dragon PvP Combat Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            pointer-events: auto;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #00ff88;
+        }
+
+        .player-stat {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px 20px;
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            font-weight: bold;
+            min-width: 250px;
+        }
+
+        .enemy-stat {
+            background: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff0055;
+            border-radius: 10px;
+            padding: 15px 20px;
+            color: #ff0055;
+            text-shadow: 0 0 10px #ff0055;
+            font-weight: bold;
+            min-width: 250px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 14px;
+        }
+
+        .hp-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid currentColor;
+            border-radius: 5px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc6a);
+            transition: width 0.3s;
+        }
+
+        .enemy-hp-fill {
+            background: linear-gradient(90deg, #ff0055, #cc0044);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px;
+            color: #00ff88;
+            pointer-events: auto;
+            font-size: 12px;
+            max-width: 300px;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-section {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00ff88;
+        }
+
+        .control-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .center-ui {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: auto;
+        }
+
+        .battle-log {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 15px;
+            color: #00ff88;
+            font-size: 11px;
+            max-width: 350px;
+            max-height: 200px;
+            overflow-y: auto;
+            pointer-events: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .log-entry {
+            margin: 3px 0;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-damage {
+            color: #ff0055;
+        }
+
+        .log-heal {
+            color: #00ff88;
+        }
+
+        .log-stun {
+            color: #ffaa00;
+        }
+
+        .ability-buttons {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .ability-btn {
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+
+        .ability-btn:hover:not(:disabled) {
+            background: rgba(0, 255, 136, 0.4);
+            box-shadow: 0 0 15px #00ff88;
+        }
+
+        .ability-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            color: #666;
+            border-color: #666;
+        }
+
+        .start-btn {
+            background: rgba(0, 255, 136, 0.3);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .start-btn:hover {
+            background: rgba(0, 255, 136, 0.5);
+            box-shadow: 0 0 20px #00ff88;
+        }
+
+        .level-up-text {
+            color: #ffaa00;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 0 20px #ffaa00;
+        }
+
+        .cooldown-text {
+            position: absolute;
+            font-size: 12px;
+            color: #ff0055;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="ui-container">
+        <div class="top-bar">
+            <div class="player-stat">
+                <div><strong>YOUR DRAGON</strong></div>
+                <div class="stat-row">
+                    <span>Level:</span>
+                    <span id="playerLevel">1</span>
+                </div>
+                <div class="stat-row">
+                    <span>ATK:</span>
+                    <span id="playerAtk">10</span>
+                </div>
+                <div class="stat-row">
+                    <span>DEF:</span>
+                    <span id="playerDef">5</span>
+                </div>
+                <div class="stat-row">
+                    <span>SPD:</span>
+                    <span id="playerSpd">8</span>
+                </div>
+                <div class="stat-row">
+                    <span>EXP:</span>
+                    <span id="playerExp">0</span>
+                </div>
+                <div class="hp-bar">
+                    <div class="hp-fill" id="playerHpBar"></div>
+                </div>
+                <div class="stat-row" style="margin-top: 5px;">
+                    <span>HP:</span>
+                    <span id="playerHp">100/100</span>
+                </div>
+            </div>
+            <div class="enemy-stat">
+                <div><strong>ENEMY DRAGON</strong></div>
+                <div class="stat-row">
+                    <span>Level:</span>
+                    <span id="enemyLevel">1</span>
+                </div>
+                <div class="stat-row">
+                    <span>ATK:</span>
+                    <span id="enemyAtk">10</span>
+                </div>
+                <div class="stat-row">
+                    <span>DEF:</span>
+                    <span id="enemyDef">5</span>
+                </div>
+                <div class="stat-row">
+                    <span>SPD:</span>
+                    <span id="enemySpd">8</span>
+                </div>
+                <div class="hp-bar">
+                    <div class="hp-fill enemy-hp-fill" id="enemyHpBar"></div>
+                </div>
+                <div class="stat-row" style="margin-top: 5px;">
+                    <span>HP:</span>
+                    <span id="enemyHp">100/100</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-section">
+                <strong>🕹️ FLIGHT CONTROLS</strong>
+                <div>W/A/S/D - Move</div>
+                <div>Space - Ascend</div>
+                <div>Shift - Descend</div>
+                <div>Mouse - Look Around</div>
+            </div>
+            <div class="control-section">
+                <strong>⚔️ BATTLE CONTROLS</strong>
+                <div>Q/1 - Fire Breath</div>
+                <div>E/2 - Tail Swipe</div>
+                <div>R/3 - Dragon Roar</div>
+                <div>F/4 - Healing Breath</div>
+                <div>Space - Dodge</div>
+            </div>
+        </div>
+
+        <div class="center-ui">
+            <button class="start-btn" id="startBtn">START BATTLE</button>
+            <div id="statusText" style="color: #00ff88; margin-top: 20px; font-size: 18px; font-weight: bold;"></div>
+        </div>
+
+        <div class="ability-buttons">
+            <button class="ability-btn" id="fireBtn" disabled>Q - Fire Breath</button>
+            <button class="ability-btn" id="tailBtn" disabled>E - Tail Swipe</button>
+            <button class="ability-btn" id="roarBtn" disabled>R - Dragon Roar</button>
+            <button class="ability-btn" id="healBtn" disabled>F - Healing Breath</button>
+        </div>
+
+        <div class="battle-log" id="battleLog"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
